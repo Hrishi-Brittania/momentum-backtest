@@ -45,7 +45,7 @@ fact that 2009-2020 was a hard period for trend-following).
 | Rebalance | monthly | limits turnover |
 | Cost | 5 bps one-way | liquid ETFs; also tested at 0, 2, 10, 20 |
 | Train | 2006-2016 | contains 2008 |
-| Test | 2017-2025 | contains 2020, 2022; **not looked at during development** |
+| Test | 2017-01-01 onward (the supplied file ends 2026-12-14) | contains 2020, 2022; **not looked at during development** |
 
 Other lookbacks and skips are reported as a robustness check only. They are
 **not** used to pick the "best" parameters.
@@ -75,6 +75,17 @@ result is a valid result.
 - It disappears at modest costs.
 - It does not beat "always long, vol-scaled" (then it is just sizing and beta).
 - The grid shows a single lucky cell surrounded by negative ones.
+
+## Universe (amended before any real-data result was computed)
+
+20 ETFs: equity = SPY, QQQ, IWM, EFA, EEM, VNQ, XLE, XLF, XLK, XLV;
+bond = TLT, IEF, SHY, LQD, HYG; commodity = DBA, DBC, GLD, SLV, USO.
+This replaces the earlier draft universe (TIP, AGG, UUP, FXE, XLU instead of DBA,
+SHY, USO, XLF, XLK) to match the price file actually supplied. The change was made
+BEFORE any real-data performance number was computed. There is no currency class,
+so criterion 6 (drop any one asset class) uses three classes. DBA, HYG, SLV and USO
+launched after 2006-01, and blanks are not filled, so early years trade a smaller
+universe. The strategy parameters and the six criteria are unchanged.
 
 ## Protocol
 

@@ -12,19 +12,19 @@ PRICES_CSV = DATA_RAW / "etf_adj_close.csv"
 META_JSON = DATA_RAW / "etf_adj_close.meta.json"
 OUT = ROOT / "outputs"
 
-# --- Universe: 20 liquid ETFs that all existed before 2007 -------------------
+# --- Universe: 20 liquid ETFs (some launched after 2006-01; see README) ------
+# Universe changed (from TIP/AGG/UUP/FXE/XLU to DBA/SHY/USO/XLF/XLK) to match the
+# supplied price file BEFORE any real-data result was computed.
 ASSET_CLASS = {
     # equities (incl. REIT and sectors)
     "SPY": "equity", "QQQ": "equity", "IWM": "equity", "EFA": "equity",
-    "EEM": "equity", "VNQ": "equity", "XLE": "equity", "XLV": "equity",
-    "XLU": "equity",
+    "EEM": "equity", "VNQ": "equity", "XLE": "equity", "XLF": "equity",
+    "XLK": "equity", "XLV": "equity",
     # bonds
-    "TLT": "bond", "IEF": "bond", "LQD": "bond", "HYG": "bond",
-    "TIP": "bond", "AGG": "bond",
+    "TLT": "bond", "IEF": "bond", "SHY": "bond", "LQD": "bond", "HYG": "bond",
     # commodities
-    "GLD": "commodity", "SLV": "commodity", "DBC": "commodity",
-    # currencies
-    "UUP": "fx", "FXE": "fx",
+    "DBA": "commodity", "DBC": "commodity", "GLD": "commodity",
+    "SLV": "commodity", "USO": "commodity",
 }
 TICKERS = list(ASSET_CLASS)
 

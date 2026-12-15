@@ -1,8 +1,8 @@
 # Does time-series momentum survive costs and luck?
 
 A from-scratch backtest of a simple 12-1 month time-series momentum (TSMOM)
-signal on 20 diversified ETFs (equities, bonds, commodities, currencies),
-2006-2025. The aim is not a profitable-looking curve but a defensible answer
+signal on 20 diversified ETFs (equities, bonds, commodities),
+2006 to 2026-12-14 (the supplied file). The aim is not a profitable-looking curve but a defensible answer
 to one question:
 
 > Does a simple momentum signal have predictive power once you account for
@@ -55,10 +55,13 @@ outputs/           results.md, metrics.json, figures/
 
 ## Method
 
-**Universe.** 20 ETFs, all trading before 2007: SPY, QQQ, IWM, EFA, EEM, VNQ, XLE,
-XLV, XLU (equity), TLT, IEF, LQD, HYG, TIP, AGG (bonds), GLD, SLV, DBC
-(commodities), UUP, FXE (currencies). Dividend/split-adjusted closes from Yahoo
-Finance.
+**Universe.** 20 ETFs: SPY, QQQ, IWM, EFA, EEM, VNQ, XLE, XLF, XLK, XLV (equity);
+TLT, IEF, SHY, LQD, HYG (bonds); DBA, DBC, GLD, SLV, USO (commodities).
+Dividend/split-adjusted closes from the user-supplied file `data/raw/etf_adj_close.csv`
+(committed unchanged; SHA-256 in `data/raw/etf_adj_close.meta.json`). The universe was
+changed from an earlier draft (TIP/AGG/UUP/FXE/XLU) to this one to match the supplied
+data, before any real-data result was seen. Blank cells for late-launching ETFs are not
+filled; an asset only trades once it has enough history.
 
 **Signal.** `sign(log P[t-21] - log P[t-252])` per asset, computed at each
 month-end from prices up to that day only. Long if positive, short if negative.
@@ -69,7 +72,7 @@ leverage cap 3x), then averaged across assets. Rebalanced monthly.
 **Engine.** Weights decided at the close of day *t-1* earn the return of day *t*
 (`decided.shift(1)`). Costs are `turnover x 5 bps`. No backtesting library is used.
 
-**Train/test.** Development on 2006-2016 (includes 2008). Held-out test 2017-2025
+**Train/test.** Development on 2006-2016 (includes 2008). Held-out test 2017 onward
 (includes 2020 and 2022). In development mode the test rows are deleted from
 memory before any computation, so they cannot influence decisions.
 
@@ -96,7 +99,7 @@ sub-universes, calendar-year returns.
 
 > Fill in after the final run. Report the result even if the signal fails.
 
-| | Train (2006-2016) | Test (2017-2025) |
+| | Train (2006-2016) | Test (2017 onward) |
 |---|---|---|
 | Net Sharpe | | |
 | Sharpe 95% CI (bootstrap) | | |
@@ -143,8 +146,9 @@ Read these before believing any number.
 6. **Engine simplifications.** Weights are held constant between month-ends
    (no drift), fills are at the close, and there are no limits on short
    availability or leverage beyond the per-asset cap.
-7. **Risk-weighting.** Nine of 20 assets are equity-like, so the portfolio is
+7. **Risk-weighting.** Ten of 20 assets are equities, so the portfolio is
    still equity-heavy despite vol-scaling, and correlations spike in crises.
+   XLE, XLF and XLK are components of SPY, so equity exposure is partly double-counted.
 8. **Null model.** The circular-shift test assumes the weight series are
    roughly stationary and does not correct for universe selection.
 9. **Sharpe intervals.** The analytic interval assumes i.i.d. returns; the
@@ -155,7 +159,20 @@ Read these before believing any number.
 11. **Process discipline.** The code enforces the train/test split, but nothing
     stops running `--final` repeatedly and tweaking. If you do, the test
     period is contaminated and you should say so.
-12. **Regression code.** Newey-West and clustered errors are implemented in
+12. **Universe-specific issues (added when the universe was fixed to the supplied
+    data, before any real-data result).**
+    - *USO* suffers roll decay (contango) built into its price and had the 2020
+      negative-oil episode; the ETF price stayed positive but the move was extreme.
+    - *SHY* has very low volatility, so 10%/vol exceeds the 3x cap and SHY sits at the
+      leverage cap almost always. Its sign-of-momentum is then a (capped) short-rate
+      carry/duration bet, not a 10%-vol position.
+    - *XLE/XLF/XLK* overlap with SPY (see 7).
+    - *Late starts.* DBA, HYG, SLV and USO (and possibly others) launched after
+      2006-01. Blanks are not filled, so early years trade a smaller universe and
+      the strategy and baselines are not trading the same 20 assets throughout.
+    - *No currency class.* Asset-class robustness uses three classes (equity, bond,
+      commodity), so "drop one class" removes a large share of the book.
+13. **Regression code.** Newey-West and clustered errors are implemented in
     NumPy; `tests/test_backtest.py` cross-checks them against `statsmodels`
     when it is installed.
 
