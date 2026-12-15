@@ -1,0 +1,7 @@
+pandas>=2.2
+numpy>=1.26
+matplotlib>=3.8
+scipy>=1.11
+statsmodels>=0.14   # optional cross-check of the NumPy regression code in tests
+yfinance>=0.2.40    # only needed for `python -m src.data`
+pytest>=8

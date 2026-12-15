@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+# NOTE: data/raw/*.csv is deliberately NOT ignored; commit it so results are reproducible.
