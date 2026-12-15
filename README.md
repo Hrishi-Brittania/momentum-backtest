@@ -14,10 +14,9 @@ loaded.
 
 ## Status
 
-**Real-data results: not yet filled in.** The pipeline has been validated on
-synthetic data (see "Pipeline self-check") but the real-data run is yours to do.
-After `python -m src.run_all --final`, copy the verdict and key numbers from
-`outputs/results.md` into the Results section below, **whatever they are**.
+**Complete.** The final run (`python -m src.run_all --final`) was executed exactly once on
+the supplied data. **Verdict: NOT SUPPORTED** under the pre-registered criteria (2 of 6 failed).
+Nothing in the strategy, criteria or data was changed after seeing test results.
 
 ## Quick start
 
@@ -99,17 +98,58 @@ sub-universes, calendar-year returns.
 
 ## Results
 
-> Fill in after the final run. Report the result even if the signal fails.
+Full output: `outputs/results.md`, `outputs/metrics.json`. A train-only development run is kept in
+`outputs/dev_run_train_only/`. All numbers net of 5 bps one-way cost unless stated. Train = 2007-02 to 2016-12,
+test = 2017-01 to 2026-12-14.
 
 | | Train (2006-2016) | Test (2017 onward) |
 |---|---|---|
-| Net Sharpe | | |
-| Sharpe 95% CI (bootstrap) | | |
-| Mean return t-stat (Newey-West) | | |
-| Permutation p-value | | |
-| Beats always-long vol-scaled? | | |
+| Net Sharpe | 0.67 | 0.44 |
+| Sharpe 95% CI (bootstrap) | [0.11, 1.26] | [-0.12, 1.05] |
+| Mean return t-stat (Newey-West) | 2.32 (p = 0.020) | 1.44 (p = 0.151) |
+| Permutation p-value | 0.102 | 0.831 |
+| Beats always-long vol-scaled? | No (0.67 vs 0.67) | No (0.44 vs 0.85) |
 
-**Verdict under the pre-registered criteria:** _SUPPORTED / NOT SUPPORTED_
+Other test-period numbers: TSMOM 2.32%/yr at 5.2% vol, max drawdown -10.9%; always-long vol-scaled Sharpe 0.85;
+equal-weight 1/N Sharpe 0.83. Alpha vs equal-weight 0.02%/yr (t = 0.02), beta 0.23. Panel predictive regression
+coefficient 0.011 (t = 0.25). Cost sensitivity (test Sharpe at 0/2/5/10/20 bps): 0.48 / 0.46 / 0.44 / 0.41 / 0.35.
+Parameter grid: all 10 cells positive (0.19 to 0.81). Dropping one class: bond 0.37, commodity 0.43, equity 0.40.
+Random 15-asset sub-universes: median 0.45, 100% positive.
+
+| # | Pre-registered criterion | Result |
+|---|---|---|
+| 1 | Net mean > 0, Newey-West p < 0.05 | **FAIL** (2.32%/yr, p = 0.151) |
+| 2 | Beats circular-shift null, p < 0.05 | **FAIL** (p = 0.831) |
+| 3 | Sharpe > 0 at 10 bps | PASS (0.41) |
+| 4 | >= 70% of grid cells > 0 | PASS (100%) |
+| 5 | >= 70% of random sub-universes > 0 | PASS (100%) |
+| 6 | Positive after dropping any asset class | PASS |
+
+**Verdict under the pre-registered criteria:** _NOT SUPPORTED_
+
+### Interpretation
+
+- The signal earned a modest positive return in the test period (Sharpe 0.44), but it is not statistically
+  distinguishable from zero (CI includes negative values), and it does not beat luck: shifted copies of its own weights
+  had a mean Sharpe of 0.62, higher than the real signal. The null is high because the book carries a persistent
+  net-long bias (average net exposure about +0.5, heavily in bonds), which earned money in both periods regardless of timing.
+- It lost clearly to the always-long vol-scaled baseline in the test period (0.44 vs 0.85), so the signal did not
+  add value over simply being long with the same sizing. In the train period the two tied.
+- The train result looked better (Sharpe 0.67, NW p = 0.02) but the permutation test did not support it even there (p = 0.10).
+  Test performance is lower than train, consistent with the expected publication/crowding decay, but with this much
+  noise the difference itself is not statistically meaningful.
+- Criteria 3 to 6 pass, but they are weak: they only require positive Sharpe, and a net-long book is positive in nearly any
+  sub-slice. They show the result is not driven by one asset class or cost assumption, not that the timing signal works.
+- **Low power.** With about 10 years of test data, the Sharpe standard error is about 0.3. A true Sharpe of 0.3 to 0.5
+  could not be told from zero. "Not supported" means no evidence of an edge in this sample, not proof of none.
+- Sizing caveat: SHY sat at the 3x cap on about 99% of days and was the largest position, so bond/short-rate
+  exposure dominates the book (see Limitations).
+- Data note (post-hoc, did not change anything): SLV fell 28.5% on 2026-01-30 and 15.8% on 2026-02-05 in the supplied file.
+  I could not verify these. The strategy held small long SLV positions, costing about 0.27% and 0.08% of NAV on those
+  days, immaterial to the verdict. The data were used as supplied.
+- The permutation null in the train block differs slightly between the development run (p = 0.129) and the final
+  run (p = 0.102) only because the random-number stream is consumed in a different order when the test period
+  is included. The observed statistics are identical.
 
 Figures (written to `outputs/figures/`): `cumulative_returns.png`,
 `drawdowns.png`, `signal_distribution.png`, `permutation_null.png`,
