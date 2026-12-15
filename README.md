@@ -27,7 +27,9 @@ pip install -r requirements.txt
 
 git add HYPOTHESIS.md && git commit -m "Pre-register hypothesis"   # before touching data
 
-python -m src.data            # download raw prices -> data/raw/ (commit the CSV unchanged)
+cp <your file> data/raw/etf_adj_close.csv   # commit unchanged
+python -m src.data            # records SHA-256/date range in the metadata JSON and prints data warnings
+                              # (`--download` fetches from Yahoo Finance instead)
 python -m src.run_all         # development run: TRAIN period only
 python -m src.run_all --final # final run: adds the held-out test period (do this once)
 pytest -q                     # look-ahead, timing, cost and statistics tests

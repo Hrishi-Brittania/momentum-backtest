@@ -76,7 +76,7 @@ def main(synthetic: str | None = None, final: bool = False):
     else:
         prices = load_prices()
         data_warnings = validate_prices(prices)
-        data_note = (f"Yahoo Finance adjusted closes, {len(C.TICKERS)} ETFs; "
+        data_note = (f"user-supplied adjusted closes, {len(C.TICKERS)} ETFs; "
                      f"file SHA-256 `{sha256_of(C.PRICES_CSV)[:16]}…`")
     if not final:
         # Enforce the train/test discipline in code: the test rows are removed

@@ -4,6 +4,7 @@ Run with:  pytest -q
 """
 import numpy as np
 import pandas as pd
+import pytest
 
 from src import config as C
 from src.backtest import apply_rebalance_schedule, run_strategy, simulate
@@ -94,10 +95,8 @@ def test_ols_matches_hand_computation_and_statsmodels_if_available():
     X = np.column_stack([np.ones(500), x])
     res = ols(y, X, cov="hac", lags=5)
     assert abs(res["beta"][1] - 2.0) < 0.2
-    try:
-        import statsmodels.api as sm
-    except ImportError:
-        return
+    # importorskip makes a missing statsmodels show up as a SKIP, not a silent pass
+    sm = pytest.importorskip("statsmodels.api")
     ref = sm.OLS(y, X).fit(cov_type="HAC", cov_kwds={"maxlags": 5})
     np.testing.assert_allclose(res["se"], ref.bse, rtol=1e-8)
     groups = np.repeat(np.arange(100), 5)
@@ -110,3 +109,16 @@ def test_sharpe_of_constant_is_nan_and_scales_with_sqrt_time():
     assert np.isnan(sharpe(pd.Series([0.001] * 10)))
     r = pd.Series(np.random.default_rng(0).normal(0.001, 0.01, 1000))
     assert abs(sharpe(r) - r.mean() / r.std() * np.sqrt(252)) < 1e-12
+
+
+def test_late_starting_assets_get_zero_weight_until_valid():
+    """Blank (NaN) leading prices must not be filled: an asset carries zero weight
+    until it has both a momentum and a vol estimate, and the others still trade."""
+    px = _prices().copy()
+    late = px.columns[0]
+    px.loc[px.index[:600], late] = np.nan
+    res = run_strategy(px)
+    first_valid = px[late].first_valid_index()
+    assert (res.held.loc[:first_valid, late] == 0).all()
+    assert res.held.abs().sum(axis=1).iloc[0] > 0
+    assert not np.isnan(res.net).any()
